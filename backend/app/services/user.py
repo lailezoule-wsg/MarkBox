@@ -50,7 +50,7 @@ class UserService:
         if not user or not verify_password(password,user.hashed_password):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="用户名或密码错误"  + hash_password(password),
+                detail="用户名或密码错误"
             )
         if not user.is_active:
             raise HTTPException(
