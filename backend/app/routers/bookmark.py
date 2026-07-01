@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_current_user,get_db,PaginationParams
 from app.schemas.common import ResponseModel,PaginatedResponse,PaginatedData
-from app.schemas.bookmark import BookmarkCreate,BookmarkResponse,BookmarkUpdate,BookmarkAddTags
+from app.schemas.bookmark import BookmarkCreate,BookmarkResponse,BookmarkUpdate,BookmarkAddTags,BookmarkAsyncData
 
 from app.models.bookmark import Bookmark
 from app.models.user import User
@@ -33,6 +33,8 @@ async def create_bookmark(
     service = BookmarkService(db)
     bookmark = await service.create(current_user, data)
 
+    await db.commit()  # 提交事务，确保 bookmark.id 可用
+
     """
     BackgroundTasks 用于在返回 HTTP 响应后异步执行耗时操作（如发送邮件、生成缩略图），提升用户体验。
     只需要 background_tasks.add_task(函数, 参数) 即可，任务函数会独立于主请求执行
@@ -41,6 +43,24 @@ async def create_bookmark(
         run_fetch_task, bookmark.id, bookmark.url, current_user.id
     )
     return ResponseModel(data=BookmarkResponse.model_validate(bookmark))
+
+@router.post("/async_data",response_model=ResponseModel)
+async def create_bookmark_async(
+    data:BookmarkAsyncData,
+    background_tasks: BackgroundTasks,
+    current_user:CurrentUser,
+    db:DbSession
+):
+    service = BookmarkService(db)
+    bookmark = await service.get_by_id(data.bookmark_id, current_user)
+    if not bookmark:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="标签不存在"
+        )
+    # 立即返回响应，异步任务在后台执行
+    background_tasks.add_task(run_fetch_task, bookmark.id, bookmark.url, current_user.id)
+    return ResponseModel(message="元数据抓取任务已异步启动")
 
 @router.get("/",response_model=PaginatedResponse[BookmarkResponse])
 async def list_bookmarks(

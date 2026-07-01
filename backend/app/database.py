@@ -12,7 +12,10 @@ session = async_session()                    # 3️⃣ 创建会话（使用时�
 
 engine = create_async_engine(
     url=settings.DATABASE_URL,
-    echo=settings.DEBUG
+    echo=settings.DEBUG,
+    pool_size=10,        # 基础连接池大小
+    max_overflow=20,     # 额外连接数
+    pool_timeout=30,     # 获取连接超时
 )
 """
 class_：指定会话类,默认时session（同步）

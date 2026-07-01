@@ -1,5 +1,6 @@
 import httpx
 from bs4 import BeautifulSoup
+from app.tasks.logger import logger
 
 async def fetch_web_metadata(url:str,timeout:float=6.0,headers:dict={}):
     try:
@@ -30,14 +31,20 @@ async def fetch_web_metadata(url:str,timeout:float=6.0,headers:dict={}):
         meta_desc = soup.find("meta", attrs={"name": "description"})
         if meta_desc and meta_desc.get("content"):
             description = str(meta_desc["content"]).strip()[:500]
+        
+        if description is None:
+            meta_desc = soup.find("meta", attrs={"name": "Description"})
+            if meta_desc and meta_desc.get("content"):
+                description = str(meta_desc["content"]).strip()[:500]
 
         favicon = None
         link_icon = soup.select_one('link[rel*="icon"]')
         if link_icon and link_icon.get("href"):
             favicon = link_icon["href"]
-
+        logger.info(f"✅ 抓取网页元数据成功: title={title}, description={description}, favicon={favicon}")
         return {"title": title, "description": description, "favicon": favicon}
     except Exception as e:
+        logger.error(f"❌ 抓取网页元数据失败: {e}", exc_info=True)
         return {"title": "", "description": None, "favicon": None}
     
 

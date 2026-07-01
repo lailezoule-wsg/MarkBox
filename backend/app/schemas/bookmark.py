@@ -19,6 +19,9 @@ class BookmarkUpdate(BaseModel):
 class BookmarkAddTags(BaseModel):
     tag_ids:list[int]
 
+class BookmarkAsyncData(BaseModel):
+    bookmark_id:int
+
 class BookmarkResponse(BaseModel):
     id: int
     url: str

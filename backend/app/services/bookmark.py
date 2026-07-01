@@ -1,4 +1,7 @@
 
+import asyncio
+from functools import wraps
+from typing import Annotated
 from sqlalchemy import select,func,or_
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +12,8 @@ from app.schemas.bookmark import BookmarkCreate,BookmarkResponse,BookmarkUpdate
 from app.models.bookmark import Bookmark,bookmark_tags
 from app.models.user import User
 from app.models.tag import Tag
+
+from app.tasks.logger import logger
 
 class BookmarkService:
     def __init__(self,db:AsyncSession):
@@ -145,13 +150,15 @@ class BookmarkService:
         results = await self.db.execute(query)
         result = results.scalars().all()
         return total,result
-
     
-    async def update_metadata(self, bookmark_id:int, metadata:dict):
+    async def get_by_bookmark_id(self, bookmark_id:int):
         result = await self.db.execute(
             select(Bookmark).where(Bookmark.id == bookmark_id)
         )
-        bookmark = result.scalar_one_or_none()
+        return result.scalar_one_or_none()
+    
+    async def update_metadata(self, bookmark_id:int, metadata:dict):
+        bookmark = await self.get_by_bookmark_id(bookmark_id)
         if bookmark:
             if metadata.get("title"):
                 bookmark.title = metadata["title"]
@@ -159,6 +166,7 @@ class BookmarkService:
                 bookmark.description = metadata["description"]
             if metadata.get("favicon"):
                 bookmark.favicon = metadata["favicon"]
+            logger.info(f"✅ 书签 {bookmark_id} 元数据更新成功: title={bookmark.title}, description={bookmark.description}, favicon={bookmark.favicon}")
             await self.db.flush()
             await self.db.refresh(bookmark)
         return bookmark

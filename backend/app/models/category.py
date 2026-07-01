@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING
-from typing import Annotated
-from datetime import datetime
+from datetime import datetime,timezone
 from sqlalchemy import DateTime,String,Integer,Boolean,func,ForeignKey
 from sqlalchemy.orm import Mapped,mapped_column,relationship
 
@@ -18,7 +17,14 @@ class Category(Base):
     name:Mapped[str] = mapped_column(String(255))
     user_id:Mapped[int] = mapped_column(Integer,ForeignKey("users.id"))
 
-    created_at:Mapped[datetime] = mapped_column(DateTime,server_default=func.now())
+    created_at:Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),server_default=func.now()
+    )
+    updated_at:Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now()
+    )
 
     user:Mapped["User"] = relationship(
         "User",

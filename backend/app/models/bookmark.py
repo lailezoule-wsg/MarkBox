@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING
-from typing import Annotated
-from datetime import datetime
+from datetime import datetime,timezone
 from sqlalchemy import DateTime,Integer,String,func,Boolean,ForeignKey,Text,Table,Column
 from sqlalchemy.orm import Mapped,mapped_column,relationship
 
@@ -41,8 +40,8 @@ class Bookmark(Base):
     user_id:Mapped[int] = mapped_column(Integer,ForeignKey("users.id"))
     category_id:Mapped[int|None] = mapped_column(Integer,ForeignKey("categories.id"), nullable=True)
 
-    created_at:Mapped[datetime] = mapped_column(DateTime,server_default=func.now())
-    updated_at:Mapped[datetime] = mapped_column(DateTime,server_default=func.now(),onupdate=func.now())
+    created_at:Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
+    updated_at:Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now(),onupdate=func.now())
 
     """
     知识点1：

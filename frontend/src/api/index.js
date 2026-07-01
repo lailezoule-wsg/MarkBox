@@ -50,6 +50,9 @@ export const bookmarkApi = {
   stats() {
     return api.get('/api/bookmarks/stats')
   },
+  asyncData(id) {
+    return api.post(`/api/bookmarks/async_data`, { bookmark_id: id })
+  },
 }
 
 export const categoryApi = {

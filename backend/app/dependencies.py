@@ -31,15 +31,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def get_db():
     # async_session() 会话实例
     # async with 退出时会自动调用 session.close()
-    async with async_session() as session:  # 1️⃣ 创建会话
-        try:                                 # 2️⃣ 异常处理
-            yield session                    # 3️⃣ 返回会话给路由
-            await session.commit()           # 4️⃣ 提交事务
-        except Exception as e:               # 5️⃣ 捕获异常
-            await session.rollback()         # 6️⃣ 回滚事务
-            raise                            # 7️⃣ 重新抛出异常
-        finally: # 加不加都行 async with 都会自动关闭
-            await session.close()  # 显式关闭
+    async with async_session() as session:
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
 
 # 2. OAuth2 认证配置 (oauth2_scheme)  
 # OAuth2PasswordBearer 的本质就是：从请求头的 Authorization 字段中提取 Bearer <token>，并返回 token字符串

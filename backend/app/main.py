@@ -20,9 +20,9 @@ from app.routers import tag
 async def lifespan(app:FastAPI):
     print(f"{settings.APP_NAME} is starting")
      # 启动时创建所有表
-    # async with engine.begin() as conn:
-    #     # 使用 run_sync 执行同步的 create_all 方法
-    #     await conn.run_sync(Base.metadata.create_all)
+    async with engine.begin() as conn:
+        # 使用 run_sync 执行同步的 create_all 方法
+        await conn.run_sync(Base.metadata.create_all)
     yield
     print(f"{settings.APP_NAME} is shutting down")
 

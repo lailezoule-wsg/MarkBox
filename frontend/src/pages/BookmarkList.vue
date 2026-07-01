@@ -35,6 +35,7 @@
       </div>
 
       <el-table :data="bookmarks" v-loading="loading" style="width: 100%">
+        <el-table-column type="index" label="序号" width="60" :index="indexMethod" />
         <el-table-column prop="title" label="标题" min-width="200">
           <template #default="{ row }">
             <router-link :to="`/bookmarks/${row.id}`" class="link">{{ row.title || '无标题' }}</router-link>
@@ -57,8 +58,11 @@
         <el-table-column label="时间" width="170">
           <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
+            <el-button type="primary" size="small" text :loading="fetchingIds.has(row.id)" @click="handleAsyncData(row)">
+              抓取数据
+            </el-button>
             <el-button type="danger" size="small" text @click="handleDelete(row.id)">删除</el-button>
           </template>
         </el-table-column>
@@ -106,6 +110,7 @@ import { bookmarkApi, categoryApi, tagApi } from '@/api'
 
 const loading = ref(false)
 const submitting = ref(false)
+const fetchingIds = ref(new Set())
 const bookmarks = ref([])
 const categories = ref([])
 const tags = ref([])
@@ -118,6 +123,8 @@ const form = reactive({ url: '', category_id: null, is_private: false })
 const rules = { url: [{ required: true, message: '请输入网址', trigger: 'blur' }] }
 
 function formatDate(d) { return new Date(d).toLocaleString('zh-CN') }
+
+function indexMethod(index) { return (query.page - 1) * query.size + index + 1 }
 
 async function fetchData() {
   loading.value = true
@@ -147,6 +154,20 @@ async function handleCreate() {
     dialogVisible.value = false
     fetchData()
   } finally { submitting.value = false }
+}
+
+async function handleAsyncData(row) {
+  fetchingIds.value.add(row.id)
+  fetchingIds.value = new Set(fetchingIds.value)
+  try {
+    const res = await bookmarkApi.asyncData(row.id)
+    ElMessage.success(res.message)
+    fetchData()
+  } catch {
+  } finally {
+    fetchingIds.value.delete(row.id)
+    fetchingIds.value = new Set(fetchingIds.value)
+  }
 }
 
 async function handleDelete(id) {

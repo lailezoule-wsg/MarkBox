@@ -1,4 +1,3 @@
-import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -7,10 +6,7 @@ from app.utils.scraper import fetch_web_metadata
 from app.utils.websocket import ws_manager
 
 from app.database import async_session
-
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
-logger.addHandler(logging.StreamHandler())
+from app.tasks.logger import logger
 
 async def run_fetch_task(bookmark_id: int, url: str, user_id: int):
     try:
@@ -18,7 +14,6 @@ async def run_fetch_task(bookmark_id: int, url: str, user_id: int):
             try:
                 await fetch_and_update_bookmark(bookmark_id, url, user_id, session)
                 await session.commit()
-                logger.info(f"✅ 书签 {bookmark_id} 更新成功")
             except SQLAlchemyError as e:
                 await session.rollback()
                 logger.error(f"❌ 书签 {bookmark_id} 数据库错误: {e}")
